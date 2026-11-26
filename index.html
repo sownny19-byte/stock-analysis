@@ -122,11 +122,11 @@
         <button onclick="switchTab('banks')" id="nav-banks" class="nav-btn px-5 py-3 text-gray-400 font-bold flex items-center gap-2 whitespace-nowrap hover:text-gray-200 hover:bg-gray-800/50 rounded-t-lg">
             <i data-lucide="landmark" class="h-4 w-4"></i> 銀行與記帳
         </button>
-        <button onclick="switchTab('funds')" id="nav-funds" class="nav-btn px-5 py-3 text-gray-400 font-bold flex items-center gap-2 whitespace-nowrap hover:text-gray-200 hover:bg-gray-800/50 rounded-t-lg">
-            <i data-lucide="shield" class="h-4 w-4"></i> 保險與基金
+        <button onclick="switchTab('assets-loans')" id="nav-assets-loans" class="nav-btn px-5 py-3 text-gray-400 font-bold flex items-center gap-2 whitespace-nowrap hover:text-gray-200 hover:bg-gray-800/50 rounded-t-lg">
+            <i data-lucide="scale" class="h-4 w-4"></i> 保險基金與負債
         </button>
-        <button onclick="switchTab('loans')" id="nav-loans" class="nav-btn px-5 py-3 text-gray-400 font-bold flex items-center gap-2 whitespace-nowrap hover:text-gray-200 hover:bg-gray-800/50 rounded-t-lg">
-            <i data-lucide="credit-card" class="h-4 w-4"></i> 貸款與負債
+        <button onclick="switchTab('budget')" id="nav-budget" class="nav-btn px-5 py-3 text-gray-400 font-bold flex items-center gap-2 whitespace-nowrap hover:text-gray-200 hover:bg-gray-800/50 rounded-t-lg">
+            <i data-lucide="pie-chart" class="h-4 w-4"></i> 每月額度分配
         </button>
     </nav>
 
@@ -368,7 +368,7 @@
     <div id="tab-banks" class="tab-content mb-10">
         <div class="mb-4 flex items-center justify-between border-b border-gray-800 pb-2">
             <h2 class="text-xl font-bold text-white flex items-center gap-2"><i data-lucide="landmark" class="text-brand-bank h-5 w-5"></i> 銀行與記帳中心</h2>
-            <button onclick="openBankModal()" class="flex items-center gap-1 text-xs bg-gray-800 hover:bg-gray-700 border border-gray-600 text-brand-bank px-3 py-1.5 rounded-lg transition-colors">
+            <button onclick="openBankModal(-1)" class="flex items-center gap-1 text-xs bg-gray-800 hover:bg-gray-700 border border-gray-600 text-brand-bank px-3 py-1.5 rounded-lg transition-colors">
                 <i data-lucide="plus-circle" class="h-3.5 w-3.5"></i> 新增帳戶
             </button>
         </div>
@@ -500,24 +500,147 @@
         </div>
     </div>
 
-    <div id="tab-funds" class="tab-content mb-10">
-        <div class="mb-4 flex items-center justify-between border-b border-gray-800 pb-2">
-            <h2 class="text-xl font-bold text-white flex items-center gap-2"><i data-lucide="shield" class="text-brand-fund h-5 w-5"></i> 保險與基金部位</h2>
-            <button onclick="openFundModal()" class="flex items-center gap-1 text-xs bg-gray-800 hover:bg-gray-700 border border-gray-600 text-brand-fund px-3 py-1.5 rounded-lg transition-colors">
-                <i data-lucide="plus-circle" class="h-3.5 w-3.5"></i> 新增部位
-            </button>
+    <div id="tab-assets-loans" class="tab-content mb-10">
+        <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between border-b border-gray-800 pb-3 gap-3">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i data-lucide="scale" class="text-brand-fund h-5 w-5"></i> 保險基金與負債管理
+                </h2>
+                <p class="text-xs text-gray-400 mt-1">統一管理長線保險/基金資產與各項貸款負債，並即時納入總淨資產結算</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-3 bg-gray-800/80 px-3 py-1.5 rounded-lg border border-gray-700 text-xs">
+                    <div>
+                        <span class="text-gray-400">資產小計:</span>
+                        <span id="tabAssetTotalVal" class="font-mono font-bold text-brand-fund ml-1">$0</span>
+                    </div>
+                    <div class="w-px h-4 bg-gray-600"></div>
+                    <div>
+                        <span class="text-gray-400">負債小計:</span>
+                        <span id="tabLoanTotalVal" class="font-mono font-bold text-[#ef4444] ml-1">-$0</span>
+                    </div>
+                </div>
+                <button onclick="openAssetLoanModal('funds', -1)" class="flex items-center gap-1.5 text-xs bg-brand-fund hover:bg-purple-500 text-white px-4 py-2 rounded-lg shadow-lg shadow-brand-fund/20 font-bold transition-colors">
+                    <i data-lucide="plus-circle" class="h-4 w-4"></i> 新增資產 / 負債
+                </button>
+            </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" id="fundListContainer"></div>
+
+        <div class="space-y-8">
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-gray-200 flex items-center gap-2">
+                        <i data-lucide="shield" class="text-brand-fund h-4 w-4"></i> 保險與基金部位 <span class="text-[11px] bg-brand-fund/20 text-brand-fund px-2 py-0.5 rounded-full">正資產</span>
+                    </h3>
+                    <button onclick="openAssetLoanModal('funds', -1)" class="text-xs text-gray-400 hover:text-brand-fund flex items-center gap-1 transition-colors">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新增資產
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" id="fundListContainer"></div>
+            </div>
+
+            <div class="border-t border-gray-800/80 pt-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-gray-200 flex items-center gap-2">
+                        <i data-lucide="credit-card" class="text-[#ef4444] h-4 w-4"></i> 貸款與負債明細 <span class="text-[11px] bg-[#ef4444]/20 text-[#ef4444] px-2 py-0.5 rounded-full">負債扣項</span>
+                    </h3>
+                    <button onclick="openAssetLoanModal('loans', -1)" class="text-xs text-gray-400 hover:text-[#ef4444] flex items-center gap-1 transition-colors">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新增負債
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" id="loanListContainer"></div>
+            </div>
+        </div>
     </div>
 
-    <div id="tab-loans" class="tab-content mb-10">
-        <div class="mb-4 flex items-center justify-between border-b border-gray-800 pb-2">
-            <h2 class="text-xl font-bold text-white flex items-center gap-2"><i data-lucide="credit-card" class="text-[#ef4444] h-5 w-5"></i> 貸款與負債管理</h2>
-            <button onclick="openLoanModal()" class="flex items-center gap-1 text-xs bg-gray-800 hover:bg-gray-700 border border-gray-600 text-[#ef4444] px-3 py-1.5 rounded-lg transition-colors">
-                <i data-lucide="plus-circle" class="h-3.5 w-3.5"></i> 新增貸款
-            </button>
+    <div id="tab-budget" class="tab-content mb-10">
+        <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between border-b border-gray-800 pb-3 gap-3">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i data-lucide="pie-chart" class="text-brand-gold h-5 w-5"></i> 每月額度分配
+                </h2>
+                <p class="text-xs text-gray-400 mt-1">輸入月薪並自由增減分配項目，支援百分比與實質金額雙向自動換算</p>
+            </div>
+            <div class="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/40 text-amber-300 px-3.5 py-2 rounded-xl text-xs font-semibold">
+                <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                <span>僅供每月收支預算概估使用，不納入總淨資產計算</span>
+            </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" id="loanListContainer"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+            <div class="glass-panel p-5 rounded-2xl shadow-xl border-t-2 border-t-brand-gold flex flex-col justify-between">
+                <div>
+                    <label for="budgetSalaryInput" class="text-xs font-bold text-gray-300 flex items-center gap-1.5 mb-2">
+                        <i data-lucide="banknote" class="w-4 h-4 text-brand-gold"></i> 每月基準月薪 / 可分配總額 (NT$)
+                    </label>
+                    <input type="number" id="budgetSalaryInput" min="0" step="100" oninput="onBudgetSalaryInput(this.value)" placeholder="請輸入月薪 (例如: 50000)" class="w-full bg-gray-900 border border-gray-600 rounded-xl p-3 text-xl font-bold text-brand-gold font-mono focus:border-brand-gold outline-none">
+                </div>
+                <p class="text-[11px] text-gray-500 mt-3">修改月薪時，依「百分比」設定的項目將自動重算金額；依「固定金額」設定的項目將自動重算佔比。</p>
+            </div>
+
+            <div class="lg:col-span-2 glass-panel p-5 rounded-2xl shadow-xl flex flex-col justify-between gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="bg-gray-900/70 p-3.5 rounded-xl border border-gray-700/80">
+                        <p class="text-[11px] text-gray-400">已分配總比例</p>
+                        <p class="text-xl font-bold text-brand-accent font-mono mt-1" id="budgetTotalPercent">0%</p>
+                    </div>
+                    <div class="bg-gray-900/70 p-3.5 rounded-xl border border-gray-700/80">
+                        <p class="text-[11px] text-gray-400">已分配總金額</p>
+                        <p class="text-xl font-bold text-white font-mono mt-1" id="budgetTotalAmount">$0</p>
+                    </div>
+                    <div class="bg-gray-900/70 p-3.5 rounded-xl border border-gray-700/80">
+                        <p class="text-[11px] text-gray-400" id="budgetRemainLabel">剩餘未分配額度</p>
+                        <p class="text-xl font-bold text-brand-bank font-mono mt-1" id="budgetRemainAmount">$0 <span class="text-xs font-normal">(100%)</span></p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[11px] text-gray-400 mb-1.5">
+                        <span>月薪分配比例視覺總覽</span>
+                        <span id="budgetBarStatusText" class="font-mono">0% / 100%</span>
+                    </div>
+                    <div id="budgetStackedBar" class="w-full h-3.5 bg-gray-900 rounded-full overflow-hidden flex border border-gray-700"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-panel p-5 rounded-2xl shadow-xl">
+            <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-brand-accent"></i> 新增分配項目（輸入百分比或金額皆會自動雙向計算）
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-gray-900/70 p-4 rounded-xl border border-gray-700/80 mb-6">
+                <div class="md:col-span-4">
+                    <label class="text-[11px] text-gray-400 mb-1 block">分配項目名稱</label>
+                    <input type="text" id="newBudgetName" onkeypress="if(event.key==='Enter') addBudgetItem()" placeholder="例：生活開銷、定期定額、房租" class="w-full bg-gray-800 border border-gray-600 rounded-lg p-2.5 text-sm text-white focus:border-brand-accent outline-none">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="text-[11px] text-gray-400 mb-1 block">分配百分比 (%)</label>
+                    <div class="relative">
+                        <input type="number" id="newBudgetPercent" step="0.1" min="0" oninput="onNewBudgetPercentInput()" onkeypress="if(event.key==='Enter') addBudgetItem()" placeholder="輸入 %" class="w-full bg-gray-800 border border-gray-600 rounded-lg p-2.5 pr-8 text-sm text-white font-mono focus:border-brand-accent outline-none">
+                        <span class="absolute right-3 top-2.5 text-gray-400 text-xs">%</span>
+                    </div>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="text-[11px] text-gray-400 mb-1 block">實質分配金額 (NT$)</label>
+                    <div class="relative">
+                        <input type="number" id="newBudgetAmount" step="1" min="0" oninput="onNewBudgetAmountInput()" onkeypress="if(event.key==='Enter') addBudgetItem()" placeholder="輸入金額" class="w-full bg-gray-800 border border-gray-600 rounded-lg p-2.5 text-sm text-white font-mono focus:border-brand-accent outline-none">
+                    </div>
+                </div>
+                <div class="md:col-span-2 flex items-end">
+                    <button type="button" onclick="addBudgetItem()" class="w-full bg-brand-accent hover:bg-blue-500 text-white font-bold py-2.5 px-4 rounded-lg text-sm transition-colors flex items-center justify-center gap-1.5 shadow-lg shadow-brand-accent/20">
+                        <i data-lucide="plus" class="w-4 h-4"></i> 新增項目
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-gray-200 flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-4 h-4 text-brand-bank"></i> 已設定分配項目明細
+                </h3>
+                <span class="text-xs text-gray-400">可直接在下方欄位微調百分比或金額</span>
+            </div>
+            <div id="budgetItemsContainer" class="space-y-3"></div>
+        </div>
     </div>
 
     <div id="batchTxModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -720,37 +843,71 @@
         </div>
     </div>
 
-    <div id="simpleAssetModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
-            <h3 class="text-lg font-bold text-white mb-4" id="saModalTitle">新增資產</h3>
-            <input type="hidden" id="saModalType">
-            <input type="hidden" id="saModalIndex" value="-1">
+    <div id="bankAccountModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-gray-900 border border-brand-bank/50 rounded-2xl w-full max-w-md p-5 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2" id="bankModalHeading">
+                <i data-lucide="landmark" class="w-5 h-5 text-brand-bank"></i> 新增銀行帳戶
+            </h3>
+            <input type="hidden" id="bankModalIndex" value="-1">
             <div class="space-y-3">
-                <input type="text" id="saModalName" placeholder="名稱 (如: 台新 Richart 或 南山儲蓄險)" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none">
-                <input type="number" id="saModalAmount" placeholder="目前餘額/現值" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none font-mono text-lg font-bold">
+                <div>
+                    <label class="text-[11px] text-gray-400 mb-1 block">帳戶主標題 (用途分類，如：緊急預備金、生活費帳戶)</label>
+                    <input type="text" id="bankModalTitle" placeholder="請輸入帳戶主標題" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none focus:border-brand-bank text-sm">
+                </div>
+                <div>
+                    <label class="text-[11px] text-gray-400 mb-1 block">銀行帳戶名稱 (如：台新 Richart、永豐 DAWHO)</label>
+                    <input type="text" id="bankModalName" placeholder="請輸入銀行帳戶名稱" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none focus:border-brand-bank text-sm">
+                </div>
+                <div>
+                    <label class="text-[11px] text-gray-400 mb-1 block">目前存款餘額 (NT$)</label>
+                    <input type="number" id="bankModalBalance" min="0" step="any" placeholder="0" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none focus:border-brand-bank font-mono text-lg font-bold">
+                </div>
+                <div>
+                    <label class="text-[11px] text-gray-400 mb-1 block">預計儲蓄上限 (NT$，選填；無填寫則不顯示進度)</label>
+                    <input type="number" id="bankModalLimit" min="0" step="any" placeholder="留空表示不設定儲蓄上限" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none focus:border-brand-bank font-mono text-sm">
+                </div>
             </div>
             <div class="mt-5 flex justify-end gap-2">
-                <button onclick="closeModal('simpleAssetModal')" class="px-4 py-2 text-gray-400 hover:text-white">取消</button>
-                <button onclick="submitSimpleAsset()" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold shadow-lg">儲存更新</button>
+                <button onclick="closeModal('bankAccountModal')" class="px-4 py-2 text-gray-400 hover:text-white text-sm">取消</button>
+                <button onclick="submitBankAccount()" class="px-5 py-2 bg-brand-bank hover:bg-teal-400 text-white rounded-lg font-bold shadow-lg text-sm">儲存帳戶</button>
             </div>
         </div>
     </div>
 
-    <div id="loanModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-gray-900 border border-[#ef4444]/50 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
-            <h3 class="text-lg font-bold text-white mb-4" id="loanModalTitle"><i data-lucide="credit-card" class="inline w-5 h-5 text-[#ef4444] mr-1"></i>新增貸款</h3>
-            <input type="hidden" id="loanModalIndex" value="-1">
+    <div id="assetLoanModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-5 shadow-2xl" id="assetLoanModalCard">
+            <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2" id="alModalHeading">
+                <i data-lucide="scale" class="w-5 h-5 text-brand-fund"></i> 新增資產 / 負債
+            </h3>
+            <input type="hidden" id="alModalIndex" value="-1">
+            <input type="hidden" id="alOrigCategory" value="">
             <div class="space-y-3">
-                <input type="text" id="loanName" placeholder="貸款名稱 (如: 房屋貸款、信用貸款)" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none">
-                <input type="number" id="loanAmount" placeholder="剩餘借款金額 (NT$)" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none font-mono font-bold">
-                <div class="relative">
-                    <input type="number" id="loanRate" placeholder="年利率" step="0.01" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none font-mono pr-8">
-                    <span class="absolute right-3 top-2.5 text-gray-400">%</span>
+                <div>
+                    <label class="text-[11px] text-gray-400 mb-1 block">項目類別 (區分正資產或負債貸款)</label>
+                    <select id="alCategory" onchange="toggleAssetLoanFields()" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none focus:border-brand-fund text-sm font-semibold">
+                        <option value="funds">正資產：保險 / 基金部位 (+)</option>
+                        <option value="loans">負債：貸款 / 借款項目 (-)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-[11px] text-gray-400 mb-1 block" id="alNameLabel">資產項目名稱</label>
+                    <input type="text" id="alName" placeholder="例：南山人壽儲蓄險、安聯收益成長基金" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none focus:border-brand-fund text-sm">
+                </div>
+                <div>
+                    <label class="text-[11px] text-gray-400 mb-1 block" id="alAmountLabel">目前資產現值 (NT$)</label>
+                    <input type="number" id="alAmount" min="0" step="any" placeholder="請輸入金額" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none font-mono text-lg font-bold">
+                </div>
+                <div id="alRateWrapper" class="hidden">
+                    <label class="text-[11px] text-gray-400 mb-1 block">貸款年利率 (%)</label>
+                    <div class="relative">
+                        <input type="number" id="alRate" placeholder="例：2.15" step="0.01" min="0" class="w-full bg-gray-800 p-2.5 rounded-lg text-white border border-gray-600 outline-none font-mono pr-8 text-sm">
+                        <span class="absolute right-3 top-2.5 text-gray-400 text-sm">%</span>
+                    </div>
                 </div>
             </div>
             <div class="mt-5 flex justify-end gap-2">
-                <button onclick="closeModal('loanModal')" class="px-4 py-2 text-gray-400 hover:text-white">取消</button>
-                <button onclick="submitLoan()" class="px-5 py-2 bg-[#ef4444] hover:bg-red-600 text-white rounded-lg font-bold shadow-lg">儲存負債</button>
+                <button onclick="closeModal('assetLoanModal')" class="px-4 py-2 text-gray-400 hover:text-white text-sm">取消</button>
+                <button onclick="submitAssetLoan()" id="alSubmitBtn" class="px-5 py-2 bg-brand-fund hover:bg-purple-500 text-white rounded-lg font-bold shadow-lg text-sm">儲存項目</button>
             </div>
         </div>
     </div>
@@ -857,8 +1014,8 @@
             lastFinMindSyncDate: "",
             lastFinMindSyncTime: "",
             banks: [
-                { id: "b1", name: "台新 Richart", balance: 125000 },
-                { id: "b2", name: "永豐 DAWHO", balance: 48000 }
+                { id: "b1", title: "日常開銷與備用金", name: "台新 Richart", balance: 125000, savingsGoal: 200000 },
+                { id: "b2", title: "旅遊與進修基金", name: "永豐 DAWHO", balance: 48000, savingsGoal: null }
             ],
             funds: [
                 { id: "f1", name: "南山人壽儲蓄險", amount: 300000 },
@@ -868,6 +1025,14 @@
                 { id: "l1", name: "房屋貸款", amount: 5000000, rate: 2.15 },
                 { id: "l2", name: "信用貸款", amount: 800000, rate: 2.88 }
             ],
+            budgetPlan: {
+                monthlySalary: 50000,
+                items: [
+                    { id: "bp1", name: "日常開銷", percent: 40, amount: 20000, calcBasis: "percent" },
+                    { id: "bp2", name: "投資儲蓄", percent: 30, amount: 15000, calcBasis: "percent" },
+                    { id: "bp3", name: "緊急預備金", percent: 20, amount: 10000, calcBasis: "percent" }
+                ]
+            },
             transactions: [
                 { id: "tx1", date: "2026/05/29", type: "expense", amount: 1500, note: "週末聚餐", bankId: "b1", bankName: "台新 Richart", bankLinked: false }
             ]
@@ -900,6 +1065,7 @@
                         if(!appState.banks) appState.banks = defaultState.banks;
                         if(!appState.funds) appState.funds = defaultState.funds;
                         if(!appState.loans) appState.loans = [];
+                        if(!appState.budgetPlan) appState.budgetPlan = JSON.parse(JSON.stringify(defaultState.budgetPlan));
                         if(!appState.transactions) appState.transactions = defaultState.transactions;
                         showToast("已從 Firebase 同步最新資產配置");
                     } else {
@@ -918,6 +1084,7 @@
             if(!appState.banks) appState.banks = defaultState.banks;
             if(!appState.funds) appState.funds = defaultState.funds;
             if(!appState.loans) appState.loans = defaultState.loans;
+            if(!appState.budgetPlan) appState.budgetPlan = JSON.parse(JSON.stringify(defaultState.budgetPlan));
             if(!appState.transactions) appState.transactions = defaultState.transactions;
             if(!appState.stockHistory) appState.stockHistory = [];
             if(appState.stockCash === undefined) appState.stockCash = 9300;
@@ -949,6 +1116,7 @@
         let donutChartInstance = null;
         let cashflowChartInstance = null;
         let statChartMode = 'yearly';
+        const budgetColors = ['#3b82f6', '#14b8a6', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4', '#10b981', '#f43f5e'];
 
         const stocksMeta = {
             "0000": { name: "加權指數", price: taiexCurrentValue, vol: 0.008, trend: 0.01 },
@@ -1117,6 +1285,7 @@
             renderLoans();
             renderTransactions();
             renderTransactionStats();
+            renderBudgetPlanner();
             updateFinMindQuotaUI();
             try { lucide.createIcons(); } catch(e) {}
         };
@@ -1397,27 +1566,62 @@
             sel.value = currentStock;
         };
 
+        const getBankOptionLabel = (b) => b.title ? `${b.title} (${b.name})` : b.name;
+
         const renderBanks = () => {
             const container = document.getElementById('bankListContainer');
             if(!container) return;
             if(appState.banks.length === 0) {
                 container.innerHTML = `<p class="text-sm text-gray-500">尚無銀行帳戶</p>`;
             } else {
-                container.innerHTML = appState.banks.map((b, idx) => `
-                    <div class="bg-gradient-to-r from-gray-800 to-gray-850 p-4 rounded-xl border border-gray-700 shadow-md group relative">
-                        <div class="flex justify-between items-start mb-2">
-                            <h4 class="text-gray-300 font-semibold flex items-center gap-2"><i data-lucide="credit-card" class="w-4 h-4 text-brand-bank"></i> ${b.name}</h4>
-                            <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                <button onclick="openEditAssetModal('banks', ${idx})" class="text-gray-400 hover:text-white p-1"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
-                                <button onclick="requestDelete('banks', ${idx})" class="text-gray-400 hover:text-[#ef4444] p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                container.innerHTML = appState.banks.map((b, idx) => {
+                    const hasTitle = Boolean(b.title && b.title.trim());
+                    const mainHeading = hasTitle ? b.title.trim() : b.name;
+                    const subBankName = hasTitle ? b.name : '';
+                    const goal = Number(b.savingsGoal);
+                    const hasGoal = !isNaN(goal) && goal > 0;
+                    const pct = hasGoal ? Math.min(100, Math.max(0, (b.balance / goal) * 100)) : 0;
+                    const rawPct = hasGoal ? ((b.balance / goal) * 100).toFixed(1) : 0;
+                    const remain = hasGoal ? Math.max(0, goal - b.balance) : 0;
+
+                    return `
+                    <div class="bg-gradient-to-r from-gray-800 to-gray-850 p-4 rounded-xl border border-gray-700 shadow-md group relative flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-1.5">
+                                <div>
+                                    <h4 class="text-white font-bold text-base flex items-center gap-2">
+                                        <i data-lucide="landmark" class="w-4 h-4 text-brand-bank shrink-0"></i>
+                                        <span>${mainHeading}</span>
+                                    </h4>
+                                    ${subBankName ? `<p class="text-xs text-gray-400 mt-0.5 pl-6 flex items-center gap-1"><i data-lucide="credit-card" class="w-3 h-3 text-gray-500"></i> ${subBankName}</p>` : ''}
+                                </div>
+                                <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button onclick="openBankModal(${idx})" class="text-gray-400 hover:text-white p-1" title="編輯帳戶"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
+                                    <button onclick="requestDelete('banks', ${idx})" class="text-gray-400 hover:text-[#ef4444] p-1" title="刪除帳戶"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                </div>
                             </div>
+                            <p class="text-2xl font-bold text-white font-mono mt-2">$${b.balance.toLocaleString()}</p>
                         </div>
-                        <p class="text-2xl font-bold text-white font-mono">$${b.balance.toLocaleString()}</p>
+
+                        ${hasGoal ? `
+                        <div class="mt-3 pt-2.5 border-t border-gray-700/70">
+                            <div class="flex justify-between items-center text-[11px] mb-1">
+                                <span class="text-gray-400">預計儲蓄上限: <span class="text-gray-200 font-mono">$${goal.toLocaleString()}</span></span>
+                                <span class="font-mono font-bold ${b.balance >= goal ? 'text-brand-gold' : 'text-brand-bank'}">${rawPct}%</span>
+                            </div>
+                            <div class="w-full h-2 bg-gray-900 rounded-full overflow-hidden border border-gray-700/80">
+                                <div class="h-full ${b.balance >= goal ? 'bg-brand-gold' : 'bg-brand-bank'} transition-all duration-300" style="width: ${pct}%"></div>
+                            </div>
+                            <p class="text-[10px] text-gray-400 mt-1 text-right font-mono">
+                                ${b.balance >= goal ? '已達成預計儲蓄上限' : `距離上限尚差 $${remain.toLocaleString()}`}
+                            </p>
+                        </div>
+                        ` : ''}
                     </div>
-                `).join('');
+                `}).join('');
             }
             
-            const bankOpts = appState.banks.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+            const bankOpts = appState.banks.map(b => `<option value="${b.id}">${getBankOptionLabel(b)}</option>`).join('');
             const txBankEl = document.getElementById('txBank');
             const txBankTargetEl = document.getElementById('txBankTarget');
             if(txBankEl) txBankEl.innerHTML = bankOpts;
@@ -1763,6 +1967,10 @@
 
         const renderFunds = () => {
             const container = document.getElementById('fundListContainer');
+            let fundSum = 0;
+            (appState.funds || []).forEach(f => fundSum += Number(f.amount) || 0);
+            safeSetText('tabAssetTotalVal', `$${fundSum.toLocaleString()}`);
+
             if(!container) return;
             if(appState.funds.length === 0) {
                  container.innerHTML = `<div class="col-span-full text-center py-8 text-gray-500 border border-dashed border-gray-700 rounded-xl">尚無保險或基金部位</div>`;
@@ -1771,10 +1979,13 @@
             container.innerHTML = appState.funds.map((f, idx) => `
                 <div class="glass-panel p-4 rounded-xl shadow-lg border-t-2 border-t-brand-fund group relative">
                     <div class="flex justify-between items-start mb-3">
-                        <p class="text-sm text-gray-300 font-semibold pr-4 leading-tight">${f.name}</p>
+                        <div>
+                            <span class="text-[10px] bg-brand-fund/20 text-brand-fund px-1.5 py-0.5 rounded font-semibold">資產</span>
+                            <p class="text-sm text-gray-200 font-semibold pr-4 leading-tight mt-1.5">${f.name}</p>
+                        </div>
                         <div class="absolute top-3 right-3 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-850 p-1 rounded-lg border border-gray-700">
-                            <button onclick="openEditAssetModal('funds', ${idx})" class="text-gray-400 hover:text-white p-1"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
-                            <button onclick="requestDelete('funds', ${idx})" class="text-gray-400 hover:text-[#ef4444] p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="openAssetLoanModal('funds', ${idx})" class="text-gray-400 hover:text-white p-1" title="編輯資產"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="requestDelete('funds', ${idx})" class="text-gray-400 hover:text-[#ef4444] p-1" title="刪除資產"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                         </div>
                     </div>
                     <p class="text-xl font-bold text-white font-mono">$${f.amount.toLocaleString()}</p>
@@ -1784,6 +1995,10 @@
 
         const renderLoans = () => {
             const container = document.getElementById('loanListContainer');
+            let loanSum = 0;
+            (appState.loans || []).forEach(l => loanSum += Number(l.amount) || 0);
+            safeSetText('tabLoanTotalVal', `-$${loanSum.toLocaleString()}`);
+
             if(!container) return;
             if(appState.loans.length === 0) {
                  container.innerHTML = `<div class="col-span-full text-center py-8 text-gray-500 border border-dashed border-gray-700 rounded-xl">目前尚無貸款紀錄</div>`;
@@ -1792,16 +2007,280 @@
             container.innerHTML = appState.loans.map((l, idx) => `
                 <div class="glass-panel p-4 rounded-xl shadow-lg border-t-2 border-t-[#ef4444] group relative">
                     <div class="flex justify-between items-start mb-3">
-                        <p class="text-sm text-gray-300 font-semibold pr-4 leading-tight">${l.name}</p>
+                        <div>
+                            <span class="text-[10px] bg-[#ef4444]/20 text-[#ef4444] px-1.5 py-0.5 rounded font-semibold">負債貸款</span>
+                            <p class="text-sm text-gray-200 font-semibold pr-4 leading-tight mt-1.5">${l.name}</p>
+                        </div>
                         <div class="absolute top-3 right-3 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-850 p-1 rounded-lg border border-gray-700">
-                            <button onclick="openLoanModal(${idx})" class="text-gray-400 hover:text-white p-1"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
-                            <button onclick="requestDelete('loans', ${idx})" class="text-gray-400 hover:text-[#ef4444] p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="openAssetLoanModal('loans', ${idx})" class="text-gray-400 hover:text-white p-1" title="編輯負債"><i data-lucide="edit-3" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="requestDelete('loans', ${idx})" class="text-gray-400 hover:text-[#ef4444] p-1" title="刪除負債"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                         </div>
                     </div>
                     <p class="text-xl font-bold text-[#ef4444] font-mono mb-1">-$${l.amount.toLocaleString()}</p>
                     <p class="text-xs text-gray-500">年利率: <span class="text-gray-300 font-mono">${l.rate}%</span></p>
                 </div>
             `).join('');
+        };
+
+        const renderBudgetPlanner = () => {
+            if (!appState.budgetPlan) {
+                appState.budgetPlan = { monthlySalary: 0, items: [] };
+            }
+            const salary = Number(appState.budgetPlan.monthlySalary) || 0;
+            const items = appState.budgetPlan.items || [];
+
+            const salaryInput = document.getElementById('budgetSalaryInput');
+            if (salaryInput && document.activeElement !== salaryInput) {
+                salaryInput.value = salary > 0 ? salary : '';
+            }
+
+            let totalPercent = 0;
+            let totalAmount = 0;
+
+            items.forEach(item => {
+                totalPercent += Number(item.percent) || 0;
+                totalAmount += Number(item.amount) || 0;
+            });
+
+            const roundedTotalPct = Math.round(totalPercent * 100) / 100;
+            const remainAmount = salary - totalAmount;
+            const remainPercent = Math.round((100 - roundedTotalPct) * 100) / 100;
+
+            const pctEl = document.getElementById('budgetTotalPercent');
+            if (pctEl) {
+                pctEl.innerText = `${roundedTotalPct}%`;
+                pctEl.className = `text-xl font-bold font-mono mt-1 ${roundedTotalPct > 100 ? 'text-[#ef4444]' : 'text-brand-accent'}`;
+            }
+            safeSetText('budgetTotalAmount', `$${Math.round(totalAmount).toLocaleString()}`);
+
+            const remLabelEl = document.getElementById('budgetRemainLabel');
+            const remAmtEl = document.getElementById('budgetRemainAmount');
+            if (remLabelEl && remAmtEl) {
+                if (remainAmount < 0 || roundedTotalPct > 100) {
+                    remLabelEl.innerText = '超出月薪預算額度';
+                    remAmtEl.innerHTML = `-$${Math.abs(Math.round(remainAmount)).toLocaleString()} <span class="text-xs font-normal">(超出 ${Math.abs(remainPercent)}%)</span>`;
+                    remAmtEl.className = 'text-xl font-bold text-[#ef4444] font-mono mt-1';
+                } else {
+                    remLabelEl.innerText = '剩餘未分配額度';
+                    remAmtEl.innerHTML = `$${Math.round(remainAmount).toLocaleString()} <span class="text-xs font-normal">(${Math.max(0, remainPercent)}%)</span>`;
+                    remAmtEl.className = 'text-xl font-bold text-brand-bank font-mono mt-1';
+                }
+            }
+
+            safeSetText('budgetBarStatusText', `${roundedTotalPct}% / 100%`);
+            const barContainer = document.getElementById('budgetStackedBar');
+            if (barContainer) {
+                if (items.length === 0) {
+                    barContainer.innerHTML = '';
+                } else {
+                    const scaleFactor = totalPercent > 100 ? (100 / totalPercent) : 1;
+                    barContainer.innerHTML = items.map((item, idx) => {
+                        const color = budgetColors[idx % budgetColors.length];
+                        const widthPct = Math.max(0, (Number(item.percent) || 0) * scaleFactor);
+                        return `<div style="width: ${widthPct}%; background-color: ${color};" class="h-full transition-all duration-300 border-r border-gray-900/50 last:border-r-0" title="${item.name}: ${item.percent}% ($${Number(item.amount).toLocaleString()})"></div>`;
+                    }).join('');
+                }
+            }
+
+            const listContainer = document.getElementById('budgetItemsContainer');
+            if (!listContainer) return;
+
+            if (items.length === 0) {
+                listContainer.innerHTML = `<div class="text-center py-8 text-gray-500 text-xs border border-dashed border-gray-700 rounded-xl">尚未新增分配項目，請在上方輸入項目名稱與百分比或金額新增</div>`;
+                return;
+            }
+
+            listContainer.innerHTML = items.map((item, idx) => {
+                const color = budgetColors[idx % budgetColors.length];
+                const barWidth = Math.min(100, Math.max(0, Number(item.percent) || 0));
+                return `
+                <div class="bg-gray-900/75 border border-gray-700/80 hover:border-gray-600 rounded-xl p-4 transition-colors">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                        <div class="md:col-span-4 flex items-center gap-2.5">
+                            <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${color};"></span>
+                            <input type="text" value="${item.name}" onchange="updateBudgetItemName('${item.id}', this.value)" class="w-full bg-gray-800/80 border border-gray-700 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white focus:border-brand-accent outline-none">
+                        </div>
+
+                        <div class="md:col-span-3">
+                            <div class="flex items-center justify-between text-[10px] text-gray-400 mb-1">
+                                <span>分配比例 (%)</span>
+                                <span class="font-mono text-brand-accent font-bold">${item.percent}%</span>
+                            </div>
+                            <div class="relative">
+                                <input type="number" step="0.1" min="0" value="${item.percent}" onchange="updateBudgetItemPercent('${item.id}', this.value)" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-2.5 py-1.5 pr-7 text-sm text-white font-mono focus:border-brand-accent outline-none">
+                                <span class="absolute right-2.5 top-1.5 text-gray-400 text-xs">%</span>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-4">
+                            <div class="flex items-center justify-between text-[10px] text-gray-400 mb-1">
+                                <span>實質金額 (NT$)</span>
+                                <span class="font-mono text-white font-bold">$${Math.round(Number(item.amount) || 0).toLocaleString()}</span>
+                            </div>
+                            <input type="number" step="1" min="0" value="${Math.round(Number(item.amount) || 0)}" onchange="updateBudgetItemAmount('${item.id}', this.value)" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-2.5 py-1.5 text-sm text-white font-mono focus:border-brand-accent outline-none">
+                        </div>
+
+                        <div class="md:col-span-1 flex justify-end">
+                            <button type="button" onclick="removeBudgetItem('${item.id}')" class="text-gray-400 hover:text-[#ef4444] bg-gray-800 hover:bg-gray-700/80 p-2 rounded-lg border border-gray-700 transition-colors" title="刪除此分配項目">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 flex items-center gap-3">
+                        <div class="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-300" style="width: ${barWidth}%; background-color: ${color};"></div>
+                        </div>
+                        <span class="text-[11px] font-mono text-gray-300 shrink-0">${item.percent}% ｜ $${Math.round(Number(item.amount) || 0).toLocaleString()}</span>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        };
+
+        const onBudgetSalaryInput = (val) => {
+            const salary = Math.max(0, parseFloat(val) || 0);
+            if (!appState.budgetPlan) appState.budgetPlan = { monthlySalary: 0, items: [] };
+            appState.budgetPlan.monthlySalary = salary;
+
+            appState.budgetPlan.items.forEach(item => {
+                if (item.calcBasis === 'amount') {
+                    item.percent = salary > 0 ? Math.round(((item.amount / salary) * 100) * 100) / 100 : 0;
+                } else {
+                    item.amount = salary > 0 ? Math.round((salary * item.percent) / 100) : 0;
+                }
+            });
+
+            // 同步更新上方「新增分配項目」中的預覽雙向計算
+            const newPctEl = document.getElementById('newBudgetPercent');
+            const newAmtEl = document.getElementById('newBudgetAmount');
+            if (newPctEl && newAmtEl) {
+                if (newPctEl.dataset.lastEdited === 'amount' && newAmtEl.value !== '') {
+                    const a = parseFloat(newAmtEl.value) || 0;
+                    newPctEl.value = salary > 0 ? Math.round(((a / salary) * 100) * 100) / 100 : 0;
+                } else if (newPctEl.value !== '') {
+                    const p = parseFloat(newPctEl.value) || 0;
+                    newAmtEl.value = salary > 0 ? Math.round((salary * p) / 100) : 0;
+                }
+            }
+
+            saveState();
+        };
+
+        const onNewBudgetPercentInput = () => {
+            const salary = Number(appState.budgetPlan?.monthlySalary) || 0;
+            const pctEl = document.getElementById('newBudgetPercent');
+            const amtEl = document.getElementById('newBudgetAmount');
+            if (!pctEl || !amtEl) return;
+
+            pctEl.dataset.lastEdited = 'percent';
+            if (pctEl.value === '') {
+                amtEl.value = '';
+                return;
+            }
+            const pct = Math.max(0, parseFloat(pctEl.value) || 0);
+            amtEl.value = salary > 0 ? Math.round((salary * pct) / 100) : 0;
+        };
+
+        const onNewBudgetAmountInput = () => {
+            const salary = Number(appState.budgetPlan?.monthlySalary) || 0;
+            const pctEl = document.getElementById('newBudgetPercent');
+            const amtEl = document.getElementById('newBudgetAmount');
+            if (!pctEl || !amtEl) return;
+
+            pctEl.dataset.lastEdited = 'amount';
+            if (amtEl.value === '') {
+                pctEl.value = '';
+                return;
+            }
+            const amt = Math.max(0, parseFloat(amtEl.value) || 0);
+            pctEl.value = salary > 0 ? Math.round(((amt / salary) * 100) * 100) / 100 : 0;
+        };
+
+        const addBudgetItem = () => {
+            const nameEl = document.getElementById('newBudgetName');
+            const pctEl = document.getElementById('newBudgetPercent');
+            const amtEl = document.getElementById('newBudgetAmount');
+            if (!nameEl || !pctEl || !amtEl) return;
+
+            const name = nameEl.value.trim();
+            const salary = Number(appState.budgetPlan?.monthlySalary) || 0;
+            const rawPct = pctEl.value.trim();
+            const rawAmt = amtEl.value.trim();
+
+            if (!name) return showToast('請輸入分配項目名稱', 'alert-triangle', 'text-brand-warning');
+            if (rawPct === '' && rawAmt === '') return showToast('請輸入百分比或實質金額', 'alert-triangle', 'text-brand-warning');
+
+            let percent = 0;
+            let amount = 0;
+            let calcBasis = pctEl.dataset.lastEdited || (rawPct !== '' ? 'percent' : 'amount');
+
+            if (calcBasis === 'amount' && rawAmt !== '') {
+                amount = Math.max(0, parseFloat(rawAmt) || 0);
+                percent = salary > 0 ? Math.round(((amount / salary) * 100) * 100) / 100 : 0;
+            } else {
+                percent = Math.max(0, parseFloat(rawPct) || 0);
+                amount = salary > 0 ? Math.round((salary * percent) / 100) : 0;
+                calcBasis = 'percent';
+            }
+
+            if (!appState.budgetPlan) appState.budgetPlan = { monthlySalary: salary, items: [] };
+            appState.budgetPlan.items.push({
+                id: 'bp_' + Date.now(),
+                name,
+                percent,
+                amount,
+                calcBasis
+            });
+
+            nameEl.value = '';
+            pctEl.value = '';
+            amtEl.value = '';
+            delete pctEl.dataset.lastEdited;
+
+            saveState();
+            showToast(`已新增分配項目「${name}」(${percent}% / $${amount.toLocaleString()})`, 'check-circle', 'text-brand-accent');
+        };
+
+        const updateBudgetItemName = (id, newName) => {
+            const trimmed = newName.trim();
+            if (!trimmed) return renderBudgetPlanner();
+            const item = (appState.budgetPlan?.items || []).find(i => i.id === id);
+            if (item) {
+                item.name = trimmed;
+                saveState();
+            }
+        };
+
+        const updateBudgetItemPercent = (id, val) => {
+            const salary = Number(appState.budgetPlan?.monthlySalary) || 0;
+            const item = (appState.budgetPlan?.items || []).find(i => i.id === id);
+            if (!item) return;
+
+            const pct = Math.max(0, parseFloat(val) || 0);
+            item.percent = Math.round(pct * 100) / 100;
+            item.amount = salary > 0 ? Math.round((salary * item.percent) / 100) : 0;
+            item.calcBasis = 'percent';
+            saveState();
+        };
+
+        const updateBudgetItemAmount = (id, val) => {
+            const salary = Number(appState.budgetPlan?.monthlySalary) || 0;
+            const item = (appState.budgetPlan?.items || []).find(i => i.id === id);
+            if (!item) return;
+
+            const amt = Math.max(0, parseFloat(val) || 0);
+            item.amount = amt;
+            item.percent = salary > 0 ? Math.round(((amt / salary) * 100) * 100) / 100 : 0;
+            item.calcBasis = 'amount';
+            saveState();
+        };
+
+        const removeBudgetItem = (id) => {
+            if (!appState.budgetPlan || !appState.budgetPlan.items) return;
+            appState.budgetPlan.items = appState.budgetPlan.items.filter(i => i.id !== id);
+            saveState();
+            showToast('已移除該分配項目');
         };
 
         const toggleTransferFields = () => {
@@ -2014,7 +2493,7 @@
             }
 
             const bankOpts = appState.banks.map(b => 
-                `<option value="${b.id}" ${b.id === bankVal ? 'selected' : ''}>${b.name}</option>`
+                `<option value="${b.id}" ${b.id === bankVal ? 'selected' : ''}>${getBankOptionLabel(b)}</option>`
             ).join('');
 
             const tr = document.createElement('tr');
@@ -2223,7 +2702,7 @@
             const tx = appState.transactions.find(t => t.id === txId);
             if (!tx) return showToast('找不到該筆帳務紀錄', 'alert-triangle', 'text-brand-warning');
 
-            const bankOpts = appState.banks.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+            const bankOpts = appState.banks.map(b => `<option value="${b.id}">${getBankOptionLabel(b)}</option>`).join('');
             const editBankEl = document.getElementById('editTxBank');
             const editTargetEl = document.getElementById('editTxBankTarget');
             if (editBankEl) editBankEl.innerHTML = bankOpts;
@@ -2352,88 +2831,166 @@
             document.getElementById('tradeModal').classList.remove('hidden');
         };
 
-        const openBankModal = () => openSimpleAssetModal('banks', -1, '新增銀行帳戶');
-        const openFundModal = () => openSimpleAssetModal('funds', -1, '新增保險或基金部位');
-        
-        const openEditAssetModal = (type, idx) => {
-            const item = appState[type][idx];
-            openSimpleAssetModal(type, idx, `編輯 ${type === 'banks' ? '帳戶' : '部位'}`);
-            document.getElementById('saModalName').value = item.name;
-            document.getElementById('saModalAmount').value = type === 'banks' ? item.balance : item.amount;
+        const openBankModal = (idx = -1) => {
+            document.getElementById('bankModalIndex').value = idx;
+            const headingEl = document.getElementById('bankModalHeading');
+            if (idx > -1 && appState.banks[idx]) {
+                const b = appState.banks[idx];
+                if (headingEl) headingEl.innerHTML = '<i data-lucide="edit-3" class="w-5 h-5 text-brand-bank"></i> 編輯銀行帳戶';
+                document.getElementById('bankModalTitle').value = b.title || '';
+                document.getElementById('bankModalName').value = b.name || '';
+                document.getElementById('bankModalBalance').value = b.balance ?? 0;
+                document.getElementById('bankModalLimit').value = (b.savingsGoal && b.savingsGoal > 0) ? b.savingsGoal : '';
+            } else {
+                if (headingEl) headingEl.innerHTML = '<i data-lucide="landmark" class="w-5 h-5 text-brand-bank"></i> 新增銀行帳戶';
+                document.getElementById('bankModalTitle').value = '';
+                document.getElementById('bankModalName').value = '';
+                document.getElementById('bankModalBalance').value = '';
+                document.getElementById('bankModalLimit').value = '';
+            }
+            document.getElementById('bankAccountModal').classList.remove('hidden');
+            try { lucide.createIcons(); } catch(e){}
         };
 
-        const openSimpleAssetModal = (type, idx, title) => {
-            document.getElementById('saModalType').value = type;
-            document.getElementById('saModalIndex').value = idx;
-            document.getElementById('saModalTitle').innerText = title;
-            document.getElementById('saModalName').value = '';
-            document.getElementById('saModalAmount').value = '';
-            document.getElementById('simpleAssetModal').classList.remove('hidden');
-        };
-        
-        const openLoanModal = (idx = -1) => {
-            document.getElementById('loanModalIndex').value = idx;
-            if(idx > -1) {
-                const l = appState.loans[idx];
-                document.getElementById('loanModalTitle').innerHTML = '<i data-lucide="edit" class="inline w-5 h-5 text-[#ef4444] mr-1"></i>編輯貸款參數';
-                document.getElementById('loanName').value = l.name;
-                document.getElementById('loanAmount').value = l.amount;
-                document.getElementById('loanRate').value = l.rate;
-            } else {
-                document.getElementById('loanModalTitle').innerHTML = '<i data-lucide="credit-card" class="inline w-5 h-5 text-[#ef4444] mr-1"></i>新增貸款';
-                document.getElementById('loanName').value = '';
-                document.getElementById('loanAmount').value = '';
-                document.getElementById('loanRate').value = '';
+        const submitBankAccount = () => {
+            const idx = parseInt(document.getElementById('bankModalIndex').value);
+            const title = document.getElementById('bankModalTitle').value.trim();
+            const name = document.getElementById('bankModalName').value.trim();
+            const balance = parseFloat(document.getElementById('bankModalBalance').value);
+            const limitRaw = document.getElementById('bankModalLimit').value.trim();
+            const savingsGoal = limitRaw !== '' ? parseFloat(limitRaw) : null;
+
+            if (!name) return showToast('請填寫銀行帳戶名稱', 'alert-triangle', 'text-brand-warning');
+            if (isNaN(balance) || balance < 0) return showToast('請填寫正確的存款餘額', 'alert-triangle', 'text-brand-warning');
+            if (savingsGoal !== null && (isNaN(savingsGoal) || savingsGoal <= 0)) {
+                return showToast('預計儲蓄上限若要填寫，請輸入大於 0 的金額（不設定請留空）', 'alert-triangle', 'text-brand-warning');
             }
-            document.getElementById('loanModal').classList.remove('hidden');
+
+            if (idx > -1 && appState.banks[idx]) {
+                appState.banks[idx] = {
+                    ...appState.banks[idx],
+                    title,
+                    name,
+                    balance,
+                    savingsGoal
+                };
+            } else {
+                appState.banks.push({
+                    id: 'b' + Date.now(),
+                    title,
+                    name,
+                    balance,
+                    savingsGoal
+                });
+            }
+
+            saveState();
+            closeModal('bankAccountModal');
+            showToast(idx > -1 ? '銀行帳戶資訊已更新' : '已新增銀行帳戶');
+        };
+
+        const toggleAssetLoanFields = () => {
+            const category = document.getElementById('alCategory')?.value || 'funds';
+            const rateWrapper = document.getElementById('alRateWrapper');
+            const nameLabel = document.getElementById('alNameLabel');
+            const nameInput = document.getElementById('alName');
+            const amountLabel = document.getElementById('alAmountLabel');
+            const submitBtn = document.getElementById('alSubmitBtn');
+            const modalCard = document.getElementById('assetLoanModalCard');
+
+            if (category === 'loans') {
+                if (rateWrapper) rateWrapper.classList.remove('hidden');
+                if (nameLabel) nameLabel.innerText = '貸款 / 負債名稱';
+                if (nameInput) nameInput.placeholder = '例：房屋貸款、信用貸款、車貸';
+                if (amountLabel) amountLabel.innerText = '剩餘借款金額 (NT$)';
+                if (submitBtn) submitBtn.className = 'px-5 py-2 bg-[#ef4444] hover:bg-red-600 text-white rounded-lg font-bold shadow-lg text-sm';
+                if (modalCard) modalCard.className = 'bg-gray-900 border border-[#ef4444]/50 rounded-2xl w-full max-w-md p-5 shadow-2xl';
+            } else {
+                if (rateWrapper) rateWrapper.classList.add('hidden');
+                if (nameLabel) nameLabel.innerText = '保險 / 基金名稱';
+                if (nameInput) nameInput.placeholder = '例：南山人壽儲蓄險、安聯收益成長基金';
+                if (amountLabel) amountLabel.innerText = '目前資產現值 (NT$)';
+                if (submitBtn) submitBtn.className = 'px-5 py-2 bg-brand-fund hover:bg-purple-500 text-white rounded-lg font-bold shadow-lg text-sm';
+                if (modalCard) modalCard.className = 'bg-gray-900 border border-brand-fund/50 rounded-2xl w-full max-w-md p-5 shadow-2xl';
+            }
+        };
+
+        const openAssetLoanModal = (category = 'funds', idx = -1) => {
+            document.getElementById('alModalIndex').value = idx;
+            document.getElementById('alOrigCategory').value = idx > -1 ? category : '';
+            const catEl = document.getElementById('alCategory');
+            const headingEl = document.getElementById('alModalHeading');
+
+            catEl.value = category;
+            toggleAssetLoanFields();
+
+            if (idx > -1 && appState[category] && appState[category][idx]) {
+                const item = appState[category][idx];
+                if (headingEl) {
+                    headingEl.innerHTML = category === 'loans'
+                        ? '<i data-lucide="edit-3" class="w-5 h-5 text-[#ef4444]"></i> 編輯負債貸款'
+                        : '<i data-lucide="edit-3" class="w-5 h-5 text-brand-fund"></i> 編輯保險 / 基金資產';
+                }
+                document.getElementById('alName').value = item.name || '';
+                document.getElementById('alAmount').value = item.amount ?? 0;
+                document.getElementById('alRate').value = category === 'loans' ? (item.rate ?? 0) : '';
+            } else {
+                if (headingEl) {
+                    headingEl.innerHTML = '<i data-lucide="scale" class="w-5 h-5 text-brand-fund"></i> 新增資產 / 負債';
+                }
+                document.getElementById('alName').value = '';
+                document.getElementById('alAmount').value = '';
+                document.getElementById('alRate').value = '';
+            }
+
+            document.getElementById('assetLoanModal').classList.remove('hidden');
             try { lucide.createIcons(); } catch(e){}
+        };
+
+        const submitAssetLoan = () => {
+            const idx = parseInt(document.getElementById('alModalIndex').value);
+            const origCategory = document.getElementById('alOrigCategory').value;
+            const category = document.getElementById('alCategory').value;
+            const name = document.getElementById('alName').value.trim();
+            const amount = parseFloat(document.getElementById('alAmount').value);
+            const rate = parseFloat(document.getElementById('alRate').value) || 0;
+
+            if (!name || isNaN(amount) || amount < 0) {
+                return showToast('請填寫正確的名稱與金額', 'alert-triangle', 'text-brand-warning');
+            }
+
+            // 若編輯時切換了「資產」與「負債」類別，先從原類別移除再加入新類別
+            if (idx > -1 && origCategory && origCategory !== category) {
+                const oldItem = appState[origCategory][idx];
+                appState[origCategory].splice(idx, 1);
+                if (category === 'loans') {
+                    appState.loans.push({ id: oldItem?.id || ('l' + Date.now()), name, amount, rate });
+                } else {
+                    appState.funds.push({ id: oldItem?.id || ('f' + Date.now()), name, amount });
+                }
+            } else if (idx > -1 && appState[category][idx]) {
+                if (category === 'loans') {
+                    appState.loans[idx] = { ...appState.loans[idx], name, amount, rate };
+                } else {
+                    appState.funds[idx] = { ...appState.funds[idx], name, amount };
+                }
+            } else {
+                if (category === 'loans') {
+                    appState.loans.push({ id: 'l' + Date.now(), name, amount, rate });
+                } else {
+                    appState.funds.push({ id: 'f' + Date.now(), name, amount });
+                }
+            }
+
+            saveState();
+            closeModal('assetLoanModal');
+            showToast(category === 'loans' ? '負債貸款資料已儲存' : '保險/基金資產已儲存', 'check-circle', category === 'loans' ? 'text-[#ef4444]' : 'text-brand-fund');
         };
 
         const closeModal = (id) => { 
             document.getElementById(id).classList.add('hidden'); 
             itemToDelete = null; 
             confirmAction = null; 
-        };
-
-        const submitSimpleAsset = () => {
-            const type = document.getElementById('saModalType').value;
-            const idx = parseInt(document.getElementById('saModalIndex').value);
-            const name = document.getElementById('saModalName').value.trim();
-            const amount = parseFloat(document.getElementById('saModalAmount').value);
-
-            if(!name || isNaN(amount) || amount < 0) return showToast('請填寫正確名稱與金額', 'alert-triangle', 'text-brand-warning');
-
-            if(idx > -1) {
-                appState[type][idx].name = name;
-                if(type==='banks') appState[type][idx].balance = amount;
-                else appState[type][idx].amount = amount;
-            } else {
-                const payload = type === 'banks' ? { id: 'b'+Date.now(), name, balance: amount } : { id: 'f'+Date.now(), name, amount };
-                appState[type].push(payload);
-            }
-
-            saveState();
-            closeModal('simpleAssetModal');
-            showToast(`${type === 'banks' ? '帳戶' : '部位'}更新成功`);
-        };
-
-        const submitLoan = () => {
-            const idx = parseInt(document.getElementById('loanModalIndex').value);
-            const name = document.getElementById('loanName').value.trim();
-            const amount = parseFloat(document.getElementById('loanAmount').value);
-            const rate = parseFloat(document.getElementById('loanRate').value) || 0;
-
-            if(!name || isNaN(amount) || amount < 0) return showToast('請填寫完整貸款名稱與金額', 'alert-triangle', 'text-[#ef4444]');
-
-            if(idx > -1) {
-                appState.loans[idx] = { ...appState.loans[idx], name, amount, rate };
-            } else {
-                appState.loans.push({ id: 'l'+Date.now(), name, amount, rate });
-            }
-
-            saveState();
-            closeModal('loanModal');
-            showToast('負債資料已更新', 'check-circle', 'text-[#ef4444]');
         };
 
         const openCashModal = () => {
