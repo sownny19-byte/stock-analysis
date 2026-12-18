@@ -165,6 +165,9 @@
                     <button onclick="syncPricesWithFinMind(true)" id="headerSyncBtn" class="btn-base bg-blue-600/20 hover:bg-blue-600/35 text-blue-300 border border-blue-500/40">
                         <i id="headerSyncIcon" data-lucide="refresh-cw" class="h-5 w-5"></i> 手動更新股價
                     </button>
+                    <button onclick="forceUploadLocalToCloud()" id="headerForceSyncBtn" class="btn-base bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40" title="將目前本機資料強制覆蓋至共用雲端">
+                        <i data-lucide="cloud-upload" class="h-5 w-5"></i> 強制上傳本機至雲端
+                    </button>
                     <span id="headerQuotaBadge" class="bg-gray-800/90 border border-gray-700 text-gray-200 px-3 py-1.5 rounded-lg font-mono">FinMind 額度: -- / 600 次/時</span>
                 </div>
             </div>
@@ -936,14 +939,17 @@
     <!-- ==================== 模組化主程式腳本 ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
         /* =========================================================
            MODULE 1: 系統設定、預設狀態與雲端/本機同步
            ========================================================= */
         const FINMIND_TOKEN = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1c2VyX2lkIjoic293bm55MTlAZ21haWwuY29tIiwiZW1haWwiOiJzb3dubnkxOUBnbWFpbC5jb20iLCJ0b2tlbl92ZXJzaW9uIjowfQ._n3lMU0hrCDOAFWXbEgQqGjZWKJWmM-Ot-uEhWOncTo";
         const STORAGE_KEY = "hunterState_v18";
+        const SHARED_SPACE_ID = "shared_095219"; // 所有裝置共用同一個雲端同步空間
+        const CLIENT_ID = "dev_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now();
+        const hasExistingLocalData = !!(localStorage.getItem(STORAGE_KEY) || localStorage.getItem("hunterState_v16"));
 
         const firebaseConfig = {
             apiKey: "AIzaSyCvO_F80lJe9u42UfrSKQC_bAs9w3aCmx8",
@@ -997,84 +1003,204 @@
         };
 
         let appState = loadLocalState();
-        let db = null, cloudDocRef = null;
+        let db = null, cloudDocRef = null, unsubscribeCloud = null;
+        let isCloudReady = false, hasCloudDoc = false, lastCloudRev = 0;
         let klineCache = {}; // { symbol: { bars: [...], fetchedAt: ts, isReal: bool } }
         let finmindQuota = { used: 0, limit: 600 };
+
+        function normalizeState(parsed = {}) {
+            const merged = { ...structuredClone(defaultState), ...parsed };
+            merged.banks = (merged.banks || defaultState.banks).map(b => ({
+                id: b.id || "b" + Date.now(),
+                title: b.title || b.name || "銀行帳戶",
+                name: b.name || "一般帳戶",
+                balance: Number(b.balance) || 0,
+                savingsTarget: b.savingsTarget ? Number(b.savingsTarget) : null
+            }));
+            if (!merged.monthlyBudget || !Array.isArray(merged.monthlyBudget.items)) {
+                merged.monthlyBudget = structuredClone(defaultState.monthlyBudget);
+            } else {
+                const initSal = Number(merged.monthlyBudget.salary) || 0;
+                merged.monthlyBudget.items = merged.monthlyBudget.items.map(it => {
+                    const amt = it.amount !== undefined && it.amount !== null
+                        ? Math.max(0, Math.round(Number(it.amount) || 0))
+                        : Math.round((initSal * (Number(it.percent) || 0)) / 100);
+                    return {
+                        ...it,
+                        amount: amt,
+                        percent: initSal > 0 ? (amt / initSal) * 100 : (Number(it.percent) || 0)
+                    };
+                });
+            }
+            return merged;
+        }
 
         function loadLocalState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("hunterState_v16");
                 const parsed = raw ? JSON.parse(raw) : {};
-                const merged = { ...structuredClone(defaultState), ...parsed };
-                merged.banks = (merged.banks || defaultState.banks).map(b => ({
-                    id: b.id || "b" + Date.now(),
-                    title: b.title || b.name || "銀行帳戶",
-                    name: b.name || "一般帳戶",
-                    balance: Number(b.balance) || 0,
-                    savingsTarget: b.savingsTarget ? Number(b.savingsTarget) : null
-                }));
-                if (!merged.monthlyBudget || !Array.isArray(merged.monthlyBudget.items)) {
-                    merged.monthlyBudget = structuredClone(defaultState.monthlyBudget);
-                } else {
-                    const initSal = Number(merged.monthlyBudget.salary) || 0;
-                    merged.monthlyBudget.items = merged.monthlyBudget.items.map(it => {
-                        const amt = it.amount !== undefined && it.amount !== null
-                            ? Math.max(0, Math.round(Number(it.amount) || 0))
-                            : Math.round((initSal * (Number(it.percent) || 0)) / 100);
-                        return {
-                            ...it,
-                            amount: amt,
-                            percent: initSal > 0 ? (amt / initSal) * 100 : (Number(it.percent) || 0)
-                        };
-                    });
-                }
-                return merged;
+                return normalizeState(parsed);
             } catch (e) {
-                return structuredClone(defaultState);
+                return normalizeState({});
             }
         }
 
-        async function initFirebase() {
+        function setCloudBadge(status, detail = "") {
             const badge = document.getElementById("cloudStatusBadge");
+            if (!badge) return;
+            if (status === "connected") {
+                badge.textContent = "雲端即時同步中";
+                badge.className = "bg-blue-500/20 text-blue-300 border border-blue-500/40 px-3 py-1 rounded-full font-semibold";
+                badge.title = `共用同步空間：${SHARED_SPACE_ID}`;
+            } else if (status === "syncing") {
+                badge.textContent = "雲端同步中...";
+                badge.className = "bg-amber-500/20 text-amber-300 border border-amber-500/40 px-3 py-1 rounded-full font-semibold";
+                badge.title = detail || "正在上傳最新資料至共用雲端";
+            } else {
+                badge.textContent = detail === "permission-denied" ? "本機模式 (Firebase權限不足)" : "本機儲存模式";
+                badge.className = "bg-red-500/20 text-red-300 border border-red-500/40 px-3 py-1 rounded-full font-semibold";
+                badge.title = detail ? `雲端同步錯誤：${detail}` : "目前僅儲存於本機瀏覽器";
+            }
+        }
+
+        function backupLocalOnce() {
+            try {
+                const backupKey = `${STORAGE_KEY}_backup`;
+                const cur = localStorage.getItem(STORAGE_KEY);
+                if (cur && !localStorage.getItem(backupKey)) {
+                    localStorage.setItem(backupKey, cur);
+                }
+            } catch (e) {}
+        }
+
+        async function initFirebase() {
+            if (unsubscribeCloud) { unsubscribeCloud(); unsubscribeCloud = null; }
             try {
                 const app = initializeApp(firebaseConfig);
                 const auth = getAuth(app);
                 db = getFirestore(app);
-                await signInAnonymously(auth);
-                await new Promise(resolve => {
-                    onAuthStateChanged(auth, async user => {
-                        if (user) {
-                            const appId = typeof __app_id !== "undefined" ? __app_id : "wealth-terminal";
-                            cloudDocRef = doc(db, "artifacts", appId, "users", user.uid, "portfolio", "main_v18");
-                            try {
-                                const snap = await getDoc(cloudDocRef);
-                                if (snap.exists()) {
-                                    appState = { ...structuredClone(defaultState), ...snap.data() };
-                                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-                                } else {
-                                    await setDoc(cloudDocRef, appState);
-                                }
-                                badge.textContent = "雲端已連線";
-                                badge.className = "bg-blue-500/20 text-blue-300 border border-blue-500/40 px-3 py-1 rounded-full font-semibold";
-                            } catch (err) {
-                                badge.textContent = "本機儲存模式";
-                            }
+                const cred = await signInAnonymously(auth);
+                const appId = typeof __app_id !== "undefined" ? __app_id : "wealth-terminal";
+                cloudDocRef = doc(db, "artifacts", appId, "users", SHARED_SPACE_ID, "portfolio", "main_v18");
+
+                const snap = await getDoc(cloudDocRef);
+                if (snap.exists()) {
+                    const data = snap.data();
+                    backupLocalOnce();
+                    appState = normalizeState(data);
+                    lastCloudRev = Number(data._updatedAt) || 0;
+                    hasCloudDoc = true;
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                } else {
+                    let migrated = false;
+                    try {
+                        const legacyRef = doc(db, "artifacts", appId, "users", cred.user.uid, "portfolio", "main_v18");
+                        const legacySnap = await getDoc(legacyRef);
+                        if (legacySnap.exists()) {
+                            const rev = Date.now();
+                            appState = normalizeState(legacySnap.data());
+                            appState._updatedAt = rev;
+                            appState._updatedBy = CLIENT_ID;
+                            lastCloudRev = rev;
+                            await setDoc(cloudDocRef, JSON.parse(JSON.stringify(appState)));
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                            hasCloudDoc = true;
+                            migrated = true;
                         }
-                        resolve();
-                    });
+                    } catch (legacyErr) {
+                        console.warn("舊匿名雲端空間檢查略過:", legacyErr.code || legacyErr.message);
+                    }
+                    if (!migrated && hasExistingLocalData) {
+                        const rev = Date.now();
+                        appState._updatedAt = rev;
+                        appState._updatedBy = CLIENT_ID;
+                        lastCloudRev = rev;
+                        await setDoc(cloudDocRef, JSON.parse(JSON.stringify(appState)));
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                        hasCloudDoc = true;
+                    }
+                }
+
+                isCloudReady = true;
+                setCloudBadge("connected");
+
+                unsubscribeCloud = onSnapshot(cloudDocRef, remoteSnap => {
+                    if (remoteSnap.metadata.hasPendingWrites || !remoteSnap.exists()) return;
+                    const remoteData = remoteSnap.data();
+                    const remoteRev = Number(remoteData._updatedAt) || 0;
+                    if (remoteData._updatedBy === CLIENT_ID && remoteRev === lastCloudRev) return;
+
+                    hasCloudDoc = true;
+                    lastCloudRev = remoteRev;
+                    backupLocalOnce();
+                    appState = normalizeState(remoteData);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                    renderAll();
+                    setCloudBadge("connected");
+                    showToast("☁️ 已接收其他裝置最新雲端同步資料", "refresh-cw", "text-blue-300");
+                }, err => {
+                    console.error("Firebase 雲端即時監聽失敗:", err);
+                    isCloudReady = false;
+                    setCloudBadge("error", err.code || err.message);
                 });
             } catch (e) {
-                badge.textContent = "本機儲存模式";
+                console.error("Firebase 初始化失敗:", e);
+                isCloudReady = false;
+                setCloudBadge("error", e.code || e.message);
             }
         }
 
-        async function saveState() {
+        async function saveState(options = {}) {
+            if (options.isAutoSync && !hasCloudDoc && !hasExistingLocalData) {
+                renderAll();
+                return;
+            }
+            const rev = Date.now();
+            appState._updatedAt = rev;
+            appState._updatedBy = CLIENT_ID;
+            lastCloudRev = rev;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             renderAll();
-            if (cloudDocRef) {
-                try { await setDoc(cloudDocRef, appState); } catch (e) { /* 離線保護 */ }
+            if (cloudDocRef && isCloudReady) {
+                setCloudBadge("syncing");
+                try {
+                    await setDoc(cloudDocRef, JSON.parse(JSON.stringify(appState)));
+                    hasCloudDoc = true;
+                    setCloudBadge("connected");
+                } catch (e) {
+                    console.error("Firebase 雲端寫入失敗:", e);
+                    const code = e.code || e.message || "寫入失敗";
+                    setCloudBadge("error", code);
+                    showToast(code === "permission-denied" ? "雲端寫入權限不足 (請檢查 Firestore Rules)" : `雲端同步失敗：${code}`, "alert-triangle", "text-amber-400");
+                }
             }
         }
+
+        window.forceUploadLocalToCloud = () => {
+            if (!cloudDocRef) {
+                return showToast("Firebase 尚未完成初始化，請確認網路與 Firestore 設定", "alert-triangle", "text-amber-400");
+            }
+            openConfirm("確定要將目前這台裝置的資料強制上傳並覆蓋共用雲端嗎？其他裝置將會同步更新為此份資料。", async () => {
+                const rev = Date.now();
+                appState._updatedAt = rev;
+                appState._updatedBy = CLIENT_ID;
+                lastCloudRev = rev;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                setCloudBadge("syncing", "正在強制覆蓋上傳至共用雲端");
+                try {
+                    await setDoc(cloudDocRef, JSON.parse(JSON.stringify(appState)));
+                    isCloudReady = true;
+                    hasCloudDoc = true;
+                    setCloudBadge("connected");
+                    showToast("✅ 已將本機資料強制覆蓋上傳至共用雲端");
+                } catch (e) {
+                    console.error("強制上傳至共用雲端失敗:", e);
+                    const code = e.code || e.message || "上傳失敗";
+                    setCloudBadge("error", code);
+                    showToast(code === "permission-denied" ? "權限不足 (permission-denied)：請依指引更新 Firestore Rules" : `強制上傳失敗：${code}`, "alert-triangle", "text-brand-danger");
+                }
+            });
+        };
 
         /* =========================================================
            MODULE 2: 共用工具、Toast、分頁切換與日期輔助
@@ -1444,7 +1570,7 @@
                 }
                 appState.lastPostMarketSyncDate = getTodayISO();
                 await refreshFinMindQuota();
-                await saveState();
+                await saveState({ isAutoSync: !isManual });
                 if (isChartInitialized) loadAndRenderStockChart(currentStock, currentTimeframe);
                 showToast(realCount > 0 ? `✅ FinMind 同步完成 (${realCount} 檔實盤更新)` : "已使用備援行情更新報價");
             } catch (e) {
